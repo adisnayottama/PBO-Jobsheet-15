@@ -9,29 +9,40 @@ import id.ac.polinema.model.Account;
 import id.ac.polinema.model.CheckingAccount;
 import id.ac.polinema.model.Customer;
 import id.ac.polinema.model.SavingsAccount;
-import id.ac.polinema.repository.InMemoryAccountRepository;
+import id.ac.polinema.repository.JdbcAccountRepository;
+
 /**
  *
  * @author TAMA
  */
 public class BankMiniFrame extends javax.swing.JFrame {
     private Bank bank;
-    
-    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(BankMiniFrame.class.getName());
+    private String currentUser;
+
+    private static final java.util.logging.Logger logger = java.util.logging.Logger
+            .getLogger(BankMiniFrame.class.getName());
 
     /**
      * Creates new form BankMiniFrame
      */
     public BankMiniFrame() {
+        this("teller1");
+    }
+
+    public BankMiniFrame(String loggedInUsername) {
+        this.currentUser = loggedInUsername;
         initComponents();
-        bank = new Bank(new InMemoryAccountRepository());
-        seedSampleAccounts();
+        bank = new Bank(new JdbcAccountRepository("bankmini_db"));
+        seedSampleAccountsIfEmpty();
         loadAccounts();
         configureWindow();
         configureSelectionListener();
     }
-    
-    private void seedSampleAccounts() {
+
+    private void seedSampleAccountsIfEmpty() {
+        if (!bank.getAllAccounts().isEmpty()) {
+            return;
+        }
         Customer customer1 = new Customer("Nadia", "0812-0000-0001");
         bank.addAccount(new SavingsAccount("A001", customer1, 500000, 0.01));
 
@@ -40,26 +51,25 @@ public class BankMiniFrame extends javax.swing.JFrame {
     }
 
     private void loadAccounts() {
-        javax.swing.table.DefaultTableModel model =
-                (javax.swing.table.DefaultTableModel) accountTable.getModel();
+        javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) accountTable.getModel();
         model.setRowCount(0);
         for (Account acc : bank.getAllAccounts()) {
-            model.addRow(new Object[]{
-                acc.getAccountNumber(),
-                acc.getOwner().getName(),
-                acc.getBalance()
+            model.addRow(new Object[] {
+                    acc.getAccountNumber(),
+                    acc.getOwner().getName(),
+                    acc.getBalance()
             });
         }
     }
 
     private void configureWindow() {
-        setTitle("Bank Mini");
+        setTitle("Bank Mini - Logged in as: " + currentUser);
         setResizable(false);
         setLocationRelativeTo(null);
         refreshButton.setToolTipText("Reload the account list");
         refreshButton.setMnemonic('R');
     }
-    
+
     private void configureSelectionListener() {
         depositButton.setEnabled(false);
         withdrawButton.setEnabled(false);
@@ -99,13 +109,12 @@ public class BankMiniFrame extends javax.swing.JFrame {
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
         accountTable.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
+                new Object[][] {
 
-            },
-            new String [] {
-                "Account Number", "Owner", "Balance"
-            }
-        ));
+                },
+                new String[] {
+                        "Account Number", "Owner", "Balance"
+                }));
         accountScrollPane.setViewportView(accountTable);
 
         buttonsPanel.setLayout(new java.awt.GridLayout(1, 4));
@@ -125,51 +134,57 @@ public class BankMiniFrame extends javax.swing.JFrame {
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(accountScrollPane, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(addAccountButton)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(depositButton, javax.swing.GroupLayout.PREFERRED_SIZE, 75, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(withdrawButton)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 86, Short.MAX_VALUE)
-                        .addComponent(refreshButton, javax.swing.GroupLayout.PREFERRED_SIZE, 75, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addComponent(buttonsPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addContainerGap())
-        );
+                layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addGroup(layout.createSequentialGroup()
+                                .addContainerGap()
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                        .addComponent(accountScrollPane, javax.swing.GroupLayout.Alignment.TRAILING,
+                                                javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
+                                        .addGroup(layout.createSequentialGroup()
+                                                .addComponent(addAccountButton)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(depositButton, javax.swing.GroupLayout.PREFERRED_SIZE, 75,
+                                                        javax.swing.GroupLayout.PREFERRED_SIZE)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                                .addComponent(withdrawButton)
+                                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 86,
+                                                        Short.MAX_VALUE)
+                                                .addComponent(refreshButton, javax.swing.GroupLayout.PREFERRED_SIZE, 75,
+                                                        javax.swing.GroupLayout.PREFERRED_SIZE))
+                                        .addComponent(buttonsPanel, javax.swing.GroupLayout.DEFAULT_SIZE,
+                                                javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                                .addContainerGap()));
         layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addComponent(accountScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 271, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(buttonsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 15, Short.MAX_VALUE)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(addAccountButton)
-                    .addComponent(refreshButton)
-                    .addComponent(depositButton)
-                    .addComponent(withdrawButton))
-                .addContainerGap())
-        );
+                layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addGroup(layout.createSequentialGroup()
+                                .addContainerGap()
+                                .addComponent(accountScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 271,
+                                        javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(buttonsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 43,
+                                        javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 15,
+                                        Short.MAX_VALUE)
+                                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                        .addComponent(addAccountButton)
+                                        .addComponent(refreshButton)
+                                        .addComponent(depositButton)
+                                        .addComponent(withdrawButton))
+                                .addContainerGap()));
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
-    private void refreshButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_refreshButtonActionPerformed
+    private void refreshButtonActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_refreshButtonActionPerformed
         loadAccounts();
-    }//GEN-LAST:event_refreshButtonActionPerformed
+    }// GEN-LAST:event_refreshButtonActionPerformed
 
-    private void addAccountButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_addAccountButtonActionPerformed
+    private void addAccountButtonActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_addAccountButtonActionPerformed
         new AddAccountDialog(this, bank).setVisible(true);
         loadAccounts();
-    }//GEN-LAST:event_addAccountButtonActionPerformed
+    }// GEN-LAST:event_addAccountButtonActionPerformed
 
-    private void depositButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_depositButtonActionPerformed
+    private void depositButtonActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_depositButtonActionPerformed
         Account account = getSelectedAccount();
         if (account == null) {
             return;
@@ -191,10 +206,11 @@ public class BankMiniFrame extends javax.swing.JFrame {
         }
 
         account.deposit(amount);
+        bank.saveAccount(account);
         loadAccounts();
-    }//GEN-LAST:event_depositButtonActionPerformed
+    }// GEN-LAST:event_depositButtonActionPerformed
 
-    private void withdrawButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_withdrawButtonActionPerformed
+    private void withdrawButtonActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_withdrawButtonActionPerformed
         Account account = getSelectedAccount();
         if (account == null) {
             return;
@@ -217,22 +233,27 @@ public class BankMiniFrame extends javax.swing.JFrame {
 
         try {
             account.withdraw(amount);
+            bank.saveAccount(account);
             loadAccounts();
         } catch (Exception e) {
             javax.swing.JOptionPane.showMessageDialog(this,
                     e.getMessage(),
                     "Withdrawal failed", javax.swing.JOptionPane.ERROR_MESSAGE);
         }
-    }//GEN-LAST:event_withdrawButtonActionPerformed
+    }// GEN-LAST:event_withdrawButtonActionPerformed
 
     /**
      * @param args the command line arguments
      */
     public static void main(String args[]) {
         /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+        // <editor-fold defaultstate="collapsed" desc=" Look and feel setting code
+        // (optional) ">
+        /*
+         * If Nimbus (introduced in Java SE 6) is not available, stay with the default
+         * look and feel.
+         * For details see
+         * http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html
          */
         try {
             for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
@@ -244,7 +265,7 @@ public class BankMiniFrame extends javax.swing.JFrame {
         } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException ex) {
             logger.log(java.util.logging.Level.SEVERE, null, ex);
         }
-        //</editor-fold>
+        // </editor-fold>
 
         /* Create and display the form */
         java.awt.EventQueue.invokeLater(() -> new BankMiniFrame().setVisible(true));

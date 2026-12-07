@@ -1,0 +1,79 @@
+package id.ac.polinema.repository;
+
+import id.ac.polinema.PasswordHasher;
+import id.ac.polinema.model.User;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import org.apache.commons.dbutils.QueryRunner;
+import org.apache.commons.dbutils.ResultSetHandler;
+import org.postgresql.ds.PGSimpleDataSource;
+
+public class JdbcUserRepository implements UserRepository {
+
+    private final QueryRunner run;
+
+    public JdbcUserRepository(String databaseName) {
+        PGSimpleDataSource dataSource = new PGSimpleDataSource();
+        dataSource.setServerNames(new String[]{"localhost"});
+        dataSource.setPortNumbers(new int[]{5432});
+        dataSource.setDatabaseName(databaseName);
+        dataSource.setUser("postgres");
+        dataSource.setPassword("Kapokmukapan");
+
+        this.run = new QueryRunner(dataSource);
+        createTableIfNotExists();
+        seedDefaultUsers();
+    }
+
+    private void createTableIfNotExists() {
+        String sql = "CREATE TABLE IF NOT EXISTS users ("
+                + "username TEXT PRIMARY KEY, "
+                + "password_hash TEXT NOT NULL)";
+        try {
+            run.update(sql);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Failed to initialize users table", e);
+        }
+    }
+
+    private void seedDefaultUsers() {
+        addUserIfMissing("teller1", "teller123");
+        addUserIfMissing("teller2", "teller456");
+    }
+
+    private void addUserIfMissing(String username, String password) {
+        if (findByUsername(username) == null) {
+            save(new User(username, PasswordHasher.hash(password)));
+        }
+    }
+
+    private void save(User user) {
+        String sql = "INSERT INTO users (username, password_hash) VALUES (?, ?) "
+                + "ON CONFLICT (username) DO UPDATE SET "
+                + "password_hash = EXCLUDED.password_hash";
+        try {
+            run.update(sql, user.getUsername(), user.getPasswordHash());
+        } catch (SQLException e) {
+            throw new IllegalStateException("Failed to save user " + user.getUsername(), e);
+        }
+    }
+
+    @Override
+    public User findByUsername(String username) {
+        String sql = "SELECT * FROM users WHERE username = ?";
+        try {
+            return run.query(sql, new UserHandler(), username);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Failed to find user " + username, e);
+        }
+    }
+
+    private static class UserHandler implements ResultSetHandler<User> {
+        @Override
+        public User handle(ResultSet rs) throws SQLException {
+            return rs.next()
+                    ? new User(rs.getString("username"), rs.getString("password_hash"))
+                    : null;
+        }
+    }
+}

@@ -21,6 +21,10 @@ public class Bank {
         return true;
     }
 
+    public void saveAccount(Account account) {
+        repository.save(account);
+    }
+
     public Account findAccount(String accountNumber) {
         return repository.findByNumber(accountNumber);
     }
@@ -63,9 +67,9 @@ public class Bank {
     }
 
     public String nextAccountNumber() {
-    int number = 1;
-    while (true) {
-        String candidate = String.format("A%03d", number);
+        int number = 1;
+        while (true) {
+            String candidate = String.format("A%03d", number);
             if (findAccount(candidate) == null) {
                 return candidate;
             }
